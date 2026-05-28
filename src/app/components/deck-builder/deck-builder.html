@@ -1,0 +1,263 @@
+<div class="page-container animate-fade-in">
+
+  <!-- ===== Sidebar izquierdo ===== -->
+  <aside class="sidebar">
+
+    <!-- Brand -->
+    <div class="sidebar-brand">
+      <span class="brand-icon">🃏</span>
+      <div>
+        <div class="brand-name">PokéDuel</div>
+        <div class="brand-sub">Deck Builder</div>
+      </div>
+    </div>
+
+    <!-- Duelist info -->
+    <div class="duelist-card" *ngIf="username">
+      <div class="duelist-avatar">{{ username.charAt(0).toUpperCase() }}</div>
+      <div>
+        <div class="duelist-label">Duelista</div>
+        <div class="duelist-name">{{ username }}</div>
+      </div>
+    </div>
+
+    <!-- Deck stats -->
+    <div class="deck-stats-panel">
+      <div class="stat-row">
+        <span class="stat-label">Cartas</span>
+        <span class="stat-value">{{ deck.length }}<span class="stat-max">/40</span></span>
+      </div>
+      <div class="deck-progress-bar">
+        <div class="deck-progress-fill" [style.width.%]="(deck.length / 40) * 100"></div>
+      </div>
+      <div class="stat-row" style="margin-top:0.5rem">
+        <span class="stat-label">Habilidades</span>
+        <span class="stat-value special">{{ specialCards.length }}</span>
+      </div>
+    </div>
+
+    <!-- Separator -->
+    <div class="sidebar-divider"></div>
+
+    <!-- Search by type -->
+    <div class="search-section">
+      <h3 class="section-title">Buscar por Tipo</h3>
+      <div class="type-grid">
+        <button
+          class="type-btn"
+          *ngFor="let t of typeList"
+          [class.active]="searchTypeStr === t.value"
+          (click)="searchTypeStr = t.value"
+          [title]="t.label">
+          <span class="type-emoji">{{ t.emoji }}</span>
+          <span class="type-label">{{ t.label }}</span>
+        </button>
+      </div>
+      <button class="btn btn-secondary search-btn" (click)="searchCardByType()" [disabled]="isLoading">
+        <span *ngIf="!isLoading">🔍 Buscar</span>
+        <span *ngIf="isLoading">Cargando…</span>
+      </button>
+    </div>
+
+    <!-- Separator -->
+    <div class="sidebar-divider"></div>
+
+    <!-- Actions -->
+    <div class="sidebar-actions">
+      <button class="action-btn primary" (click)="saveDeckToCloud()" [disabled]="isLoading">
+        ☁ Guardar Mazo
+      </button>
+      <button class="action-btn danger" (click)="generateRandomDeck()" [disabled]="isLoading">
+        🎲 Mazo Aleatorio
+      </button>
+      <button class="action-btn ghost" routerLink="/play-pve" [disabled]="isLoading">
+        ⚔ Ir a Batalla
+      </button>
+      <button class="action-btn ghost" routerLink="/home">
+        ← Inicio
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ===== Área principal ===== -->
+  <main class="main-area">
+
+    <!-- Resultados de búsqueda (panel superior) -->
+    <section class="search-results-panel" *ngIf="availableCards.length > 0 || isLoading">
+      <div class="panel-header">
+        <h3 class="section-title">Resultados — {{ searchTypeStr | titlecase }}</h3>
+        <button class="icon-btn" (click)="availableCards = []" title="Cerrar">✕</button>
+      </div>
+      <div class="loading-bar" *ngIf="isLoading">
+        <div class="loading-bar-fill"></div>
+      </div>
+      <div class="results-grid" *ngIf="!isLoading">
+        <div class="result-card" *ngFor="let card of availableCards">
+          <div class="result-card-img-wrap">
+            <img [src]="card.image" [alt]="card.name" class="result-card-img">
+            <div class="result-card-glow"></div>
+          </div>
+          <div class="result-card-info">
+            <div class="result-card-name">{{ card.name | titlecase }}</div>
+            <div class="result-card-types">
+              <span class="type-chip" *ngFor="let t of card.types">{{ t }}</span>
+            </div>
+            <div class="result-card-stats">
+              <span>⚔ {{ card.attack }}</span>
+              <span>🛡 {{ card.defense }}</span>
+            </div>
+            <span class="special-tag" *ngIf="card.specialPower">✦ {{ card.specialPower | uppercase }}</span>
+          </div>
+          <button class="add-btn" (click)="addToDeck(card)" title="Agregar al mazo">+</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mazo principal -->
+    <section class="deck-section">
+      <div class="section-header">
+        <h2 class="deck-title">Mi Baraja</h2>
+        <div class="deck-count-badge">{{ deck.length }} / 40</div>
+      </div>
+
+      <div class="deck-grid" *ngIf="deck.length > 0">
+        <div
+          class="deck-card"
+          [class.is-flipping]="flippingCardIndex === i"
+          *ngFor="let card of deck; let i = index"
+          (dblclick)="openCardDetails(card, i)"
+          (click)="highlightCard(i)"
+          [class.highlighted]="highlightedIndex === i"
+          [title]="card.name">
+          <div class="deck-card-inner">
+            <img [src]="card.image" [alt]="card.name" class="deck-card-img">
+            <div class="deck-card-footer">
+              <span class="deck-card-name">{{ card.name | titlecase }}</span>
+              <div class="deck-card-badges">
+                <span class="power-dot" *ngIf="card.specialPower" [title]="card.specialPower">✦</span>
+              </div>
+            </div>
+          </div>
+          <!-- Single click: shows remove -->
+          <div class="card-actions" *ngIf="highlightedIndex === i">
+            <button class="remove-btn" (click)="removeFromDeck(i); $event.stopPropagation()">🗑</button>
+          </div>
+          <div class="flip-hint" *ngIf="highlightedIndex === i">
+            Doble clic para detalles
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-deck" *ngIf="deck.length === 0 && !isLoading">
+        <div class="empty-icon">🃏</div>
+        <div class="empty-title">Tu baraja está vacía</div>
+        <div class="empty-sub">Busca por tipo o genera un mazo aleatorio</div>
+      </div>
+    </section>
+
+    <!-- Pokémon con habilidades especiales -->
+    <section class="special-section" *ngIf="specialCards.length > 0">
+      <div class="section-header">
+        <h2 class="deck-title special">✦ Pokémon con Habilidades Especiales</h2>
+        <div class="deck-count-badge special">{{ specialCards.length }}</div>
+      </div>
+      <div class="special-grid">
+        <div class="special-card" *ngFor="let card of specialCards; let i = index"
+             (dblclick)="openCardDetails(card, getDeckIndex(card))">
+          <img [src]="card.image" [alt]="card.name" class="special-card-img">
+          <div class="special-card-body">
+            <div class="special-card-name">{{ card.name | titlecase }}</div>
+            <div class="special-power-pill" [attr.data-power]="card.specialPower">
+              <span class="power-icon">
+                <ng-container *ngIf="card.specialPower === 'heal'">💚</ng-container>
+                <ng-container *ngIf="card.specialPower === 'burn'">🔥</ng-container>
+                <ng-container *ngIf="card.specialPower === 'draw'">🃏</ng-container>
+              </span>
+              {{ card.specialPower | uppercase }}
+            </div>
+            <div class="special-effect-text">
+              <span *ngIf="card.specialPower === 'heal'">Cura 500 LP al ser invocado</span>
+              <span *ngIf="card.specialPower === 'burn'">Inflige 500 de daño al rival al ser invocado</span>
+              <span *ngIf="card.specialPower === 'draw'">Roba 1 carta extra al ser invocado</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== Modal de Detalles ===== -->
+  <div class="modal-overlay" *ngIf="selectedCardDetails" (click)="closeCardDetails()">
+    <div class="modal-content animate-scale-in" (click)="$event.stopPropagation()">
+
+      <button class="btn-close" (click)="closeCardDetails()">✕</button>
+
+      <div class="modal-body">
+        <!-- Imagen -->
+        <div class="modal-img-col">
+          <div class="modal-img-wrap">
+            <img [src]="selectedCardDetails.image" [alt]="selectedCardDetails.name" class="modal-card-img">
+            <div class="modal-img-glow"></div>
+          </div>
+          <div class="types-container">
+            <span class="type-badge" *ngFor="let t of selectedCardDetails.types">{{ t }}</span>
+          </div>
+        </div>
+
+        <!-- Info -->
+        <div class="modal-info">
+          <div class="modal-card-number">#{{ selectedCardDetails.id.toString().padStart(3,'0') }}</div>
+          <h2 class="modal-card-name">{{ selectedCardDetails.name | uppercase }}</h2>
+
+          <div class="modal-stats">
+            <div class="modal-stat">
+              <span class="modal-stat-label">ATK</span>
+              <div class="modal-stat-bar">
+                <div class="modal-stat-fill atk" [style.width.%]="selectedCardDetails.attack / 6"></div>
+              </div>
+              <span class="modal-stat-val">{{ selectedCardDetails.attack }}</span>
+            </div>
+            <div class="modal-stat">
+              <span class="modal-stat-label">DEF</span>
+              <div class="modal-stat-bar">
+                <div class="modal-stat-fill def" [style.width.%]="selectedCardDetails.defense / 6"></div>
+              </div>
+              <span class="modal-stat-val">{{ selectedCardDetails.defense }}</span>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-section-label">Habilidad</div>
+            <div class="modal-section-value">{{ selectedCardDetails.ability }}</div>
+          </div>
+
+          <div class="modal-section">
+            <div class="modal-section-label">Descripción</div>
+            <div class="modal-section-value italic">"{{ selectedCardDetails.description }}"</div>
+          </div>
+
+          <div class="modal-special" *ngIf="selectedCardDetails.specialPower" [attr.data-power]="selectedCardDetails.specialPower">
+            <div class="modal-special-icon">
+              <ng-container *ngIf="selectedCardDetails.specialPower === 'heal'">💚</ng-container>
+              <ng-container *ngIf="selectedCardDetails.specialPower === 'burn'">🔥</ng-container>
+              <ng-container *ngIf="selectedCardDetails.specialPower === 'draw'">🃏</ng-container>
+            </div>
+            <div>
+              <div class="modal-special-title">Poder Especial · {{ selectedCardDetails.specialPower | uppercase }}</div>
+              <div class="modal-special-desc">
+                <span *ngIf="selectedCardDetails.specialPower === 'heal'">Restaura 500 LP al ser invocado al campo.</span>
+                <span *ngIf="selectedCardDetails.specialPower === 'burn'">Inflige 500 de daño al oponente al invocarse.</span>
+                <span *ngIf="selectedCardDetails.specialPower === 'draw'">Permite robar 1 carta extra al invocar.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

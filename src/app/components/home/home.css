@@ -1,0 +1,202 @@
+/* ============================================================
+   Home Screen — PokéDuel
+   ============================================================ */
+
+.home-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  overflow: hidden;
+  padding: 2rem;
+}
+
+/* ---- Decorative background orbs ---- */
+.home-container::before,
+.home-container::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.home-container::before {
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(147, 51, 234, 0.14) 0%, transparent 70%);
+  top: -150px;
+  left: -150px;
+  animation: float 8s ease-in-out infinite;
+}
+
+.home-container::after {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.1) 0%, transparent 70%);
+  bottom: -100px;
+  right: -100px;
+  animation: float 10s ease-in-out infinite reverse;
+}
+
+/* ---- Logo ---- */
+.logo-container {
+  text-align: center;
+  margin-bottom: 3rem;
+  position: relative;
+  z-index: 2;
+}
+
+.logo-badge {
+  display: inline-block;
+  padding: 0.3rem 1rem;
+  background: linear-gradient(90deg, var(--primary-dark), var(--primary));
+  border-radius: var(--radius-full);
+  font-family: var(--font-main);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #fff;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 0 20px var(--primary-glow);
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  background: linear-gradient(
+    135deg,
+    #e879f9 0%,
+    #c084fc 30%,
+    #f59e0b 65%,
+    #fbbf24 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 30px rgba(192, 132, 252, 0.4));
+  margin-bottom: 0.75rem;
+}
+
+.subtitle {
+  font-family: var(--font-main);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* ---- Menu Card ---- */
+.menu-glass {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 380px;
+  border: 1px solid var(--border-dim);
+  background: var(--bg-elevated);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 30px 80px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+/* Subtle top glow line */
+.menu-glass::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 10%; right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(192,132,252,0.6), transparent);
+  border-radius: 50%;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 0.9rem 1.5rem;
+  font-size: 0.9rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  border-radius: var(--radius-md);
+}
+
+.menu-btn.btn-primary {
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 50%, #a855f7 100%);
+  box-shadow: 0 6px 30px rgba(124, 58, 237, 0.5), inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+.menu-btn.btn-primary:hover {
+  box-shadow: 0 8px 40px rgba(147, 51, 234, 0.7), 0 0 60px rgba(192, 132, 252, 0.2), inset 0 1px 0 rgba(255,255,255,0.2);
+  transform: translateY(-3px);
+}
+
+.menu-btn.btn-secondary {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-dim);
+  box-shadow: none;
+}
+
+.menu-btn.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--text-primary);
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+
+/* ---- Auth Section ---- */
+.auth-links {
+  text-align: center;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.auth-link {
+  display: inline-block;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  transition: var(--transition-smooth);
+}
+
+.auth-link:hover {
+  color: var(--primary);
+  border-color: var(--border-bright);
+  background: rgba(192, 132, 252, 0.08);
+}
+
+.welcome-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--success);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.welcome-text::before {
+  content: '●';
+  font-size: 0.6rem;
+  color: var(--success);
+  animation: pulseGlow 2s ease-in-out infinite;
+}

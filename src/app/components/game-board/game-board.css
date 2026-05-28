@@ -1,0 +1,598 @@
+/* ============================================================
+   Game Board — PokéDuel Premium
+   ============================================================ */
+
+.game-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(147,51,234,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 35% at 50% 100%, rgba(245,158,11,0.08) 0%, transparent 60%),
+    linear-gradient(180deg, #04060f 0%, #070b18 50%, #050910 100%);
+}
+
+/* ============================================================
+   Game Over Overlay
+   ============================================================ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4,5,13,0.9);
+  backdrop-filter: blur(16px);
+}
+
+.game-over-box {
+  text-align: center;
+  padding: 3rem 4rem;
+  background: linear-gradient(145deg, rgba(20,28,52,0.98), rgba(10,14,32,0.99));
+  border: 1px solid rgba(192,132,252,0.4);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 0 80px rgba(192,132,252,0.2), 0 50px 120px rgba(0,0,0,0.8);
+}
+
+.game-over-icon { font-size: 4rem; margin-bottom: 1rem; }
+
+.game-over-box h2 {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  margin-bottom: 1rem;
+}
+.game-over-box h2.win  { color: var(--success); text-shadow: 0 0 30px rgba(52,211,153,0.5); }
+.game-over-box h2.lose { color: var(--danger);  text-shadow: 0 0 30px rgba(244,63,94,0.5); }
+
+.game-over-reason {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  margin-bottom: 2rem;
+}
+
+/* ============================================================
+   Status Bar
+   ============================================================ */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1.5rem;
+  background: rgba(8,10,22,0.9);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.turn-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+  transition: color 0.3s;
+}
+.turn-badge.active { color: var(--primary); text-shadow: 0 0 10px var(--primary-glow); }
+.turn-badge.active .turn-dot { background: var(--primary); box-shadow: 0 0 8px var(--primary-glow); }
+
+.turn-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: all 0.3s;
+}
+
+.phase-badge {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--secondary);
+  text-shadow: 0 0 10px var(--secondary-glow);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ============================================================
+   Action & Attack Messages
+   ============================================================ */
+.action-message {
+  text-align: center;
+  padding: 0.35rem 1rem;
+  background: rgba(192,132,252,0.07);
+  border-bottom: 1px solid rgba(192,132,252,0.15);
+  flex-shrink: 0;
+  animation: slideDown 0.3s ease;
+}
+.action-msg-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--primary);
+  letter-spacing: 0.04em;
+}
+
+.attack-banner {
+  text-align: center;
+  padding: 0.4rem;
+  background: linear-gradient(90deg, transparent, rgba(244,63,94,0.15), transparent);
+  border-bottom: 1px solid rgba(244,63,94,0.25);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fb7185;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+  animation: pulseGlow 1.5s ease-in-out infinite;
+}
+
+/* ============================================================
+   Rules Widget
+   ============================================================ */
+.rules-widget {
+  position: absolute;
+  top: 3.5rem;
+  left: 1rem;
+  z-index: 100;
+  width: 280px;
+  background: rgba(10,14,30,0.96);
+  border: 1px solid rgba(245,158,11,0.35);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+}
+
+.rules-toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  background: rgba(245,158,11,0.08);
+  border: none;
+  color: var(--secondary);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.rules-toggle-btn:hover { background: rgba(245,158,11,0.15); }
+
+.rules-chevron {
+  display: inline-block;
+  transition: transform 0.3s ease;
+  font-size: 1rem;
+}
+.rules-chevron.open { transform: rotate(180deg); }
+
+.rules-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.rules-body.expanded { max-height: 300px; }
+
+.rules-list {
+  list-style: none;
+  padding: 0.75rem 1rem;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rules-list li {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  padding-left: 0.25rem;
+}
+.rules-list li strong { color: var(--text-primary); }
+
+/* ============================================================
+   Board Layout
+   ============================================================ */
+.board-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.player-zone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  min-height: 0;
+}
+
+.opponent-zone {
+  background: rgba(244,63,94,0.03);
+  border-bottom: 1px solid rgba(244,63,94,0.1);
+  flex-direction: row-reverse;
+}
+
+/* ============================================================
+   Stats Card
+   ============================================================ */
+.stats-card {
+  flex-shrink: 0;
+  width: 180px;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(14,18,38,0.9);
+  border: 1px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  cursor: default;
+}
+
+.stats-card.direct-target {
+  border-color: var(--danger);
+  box-shadow: 0 0 25px var(--danger-glow);
+  cursor: pointer;
+  animation: pulseGlow 1s ease-in-out infinite;
+}
+
+.stats-avatar {
+  font-size: 1.8rem;
+  text-align: center;
+}
+.player-avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 900; color: #fff;
+  margin: 0 auto;
+}
+
+.stats-body { display: flex; flex-direction: column; gap: 0.4rem; }
+.stats-name { font-family: var(--font-display); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text-primary); }
+
+.lp-bar-wrap {
+  position: relative;
+  height: 18px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.lp-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #059669, #34d399);
+  transition: width 0.5s ease, background 0.3s;
+  border-radius: 9px;
+}
+.player-bar { background: linear-gradient(90deg, #7c3aed, #c084fc); }
+.lp-bar.danger { background: linear-gradient(90deg, #b91c1c, #f43f5e); }
+.lp-bar.critical {
+  background: linear-gradient(90deg, #7f1d1d, #ef4444);
+  animation: pulseGlow 0.8s ease-in-out infinite;
+}
+.lp-text {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+.stats-detail { font-size: 0.68rem; color: var(--text-muted); }
+
+.direct-attack-hint {
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--danger);
+  letter-spacing: 0.1em;
+  animation: pulseGlow 0.8s ease-in-out infinite;
+}
+
+/* ============================================================
+   Board Zones
+   ============================================================ */
+.board-zones {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.field-zone, .hand-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 160px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   Game Cards
+   ============================================================ */
+.field-slot, .hand-card {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.field-slot.empty {
+  width: 110px; height: 155px;
+  border: 2px dashed rgba(255,255,255,0.07);
+  border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.015);
+}
+
+.game-card {
+  width: 110px;
+  height: 155px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, rgba(25,33,60,0.95), rgba(12,16,35,0.98));
+  border: 2px solid rgba(255,255,255,0.12);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1),
+              box-shadow 0.25s ease,
+              border-color 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+  position: relative;
+}
+
+.card-image-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.3) 100%);
+}
+
+.card-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+  transition: transform 0.3s ease;
+  pointer-events: none;
+}
+
+.card-footer {
+  padding: 0.3rem 0.4rem;
+  background: rgba(0,0,0,0.7);
+  flex-shrink: 0;
+}
+.card-name-tag {
+  display: block;
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 0.15rem;
+}
+.card-stats-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6rem;
+  font-family: monospace;
+  font-weight: 700;
+}
+.atk-val { color: #f87171; }
+.def-val { color: #93c5fd; }
+
+/* Special power badge (top-right corner of card) */
+.special-badge {
+  position: absolute;
+  top: 4px; right: 4px;
+  font-size: 0.85rem;
+  filter: drop-shadow(0 0 4px rgba(0,0,0,0.8));
+  z-index: 2;
+}
+
+/* ---- Player Card Hover ---- */
+.player-card:hover, .hand-game-card:hover {
+  transform: translateY(-8px) scale(1.05);
+  border-color: rgba(192,132,252,0.6);
+  box-shadow: 0 16px 35px rgba(0,0,0,0.6), 0 0 20px rgba(192,132,252,0.25);
+  z-index: 5;
+}
+.player-card:hover .card-art, .hand-game-card:hover .card-art { transform: scale(1.08); }
+
+/* ---- Selected Card (Ready to Attack) ---- */
+.selected-card {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--primary-glow), 0 12px 30px rgba(0,0,0,0.6) !important;
+  transform: translateY(-10px) scale(1.06) !important;
+  z-index: 8;
+}
+
+.selected-glow {
+  position: absolute;
+  inset: 0;
+  background: rgba(192,132,252,0.12);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.25rem;
+}
+.selected-glow span {
+  font-size: 0.55rem;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 8px var(--primary-glow);
+}
+
+/* ---- Heal button ---- */
+.heal-btn {
+  position: absolute;
+  bottom: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.3rem 0.7rem;
+  background: linear-gradient(135deg, #059669, #34d399);
+  border: none;
+  border-radius: var(--radius-full);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(52,211,153,0.4);
+  transition: var(--transition-fast);
+  z-index: 10;
+}
+.heal-btn:hover { transform: translateX(-50%) scale(1.05); }
+
+/* ---- Opponent Card (targetable) ---- */
+.opponent-card { border-color: rgba(244,63,94,0.15); }
+
+.attack-target {
+  cursor: crosshair;
+}
+.attack-target .game-card {
+  border-color: rgba(244,63,94,0.5) !important;
+  animation: pulseGlow 0.9s ease-in-out infinite;
+  box-shadow: 0 0 20px var(--danger-glow) !important;
+}
+.attack-target .game-card:hover {
+  transform: translateY(-6px) scale(1.05);
+  box-shadow: 0 0 35px var(--danger-glow), 0 14px 30px rgba(0,0,0,0.6) !important;
+}
+
+.card-target-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(244,63,94,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.attack-target .card-target-overlay { opacity: 1; }
+
+/* ---- Card Back (opponent hand) ---- */
+.card-back {
+  width: 90px;
+  height: 126px;
+  border-radius: var(--radius-md);
+  border: 2px solid rgba(255,255,255,0.08);
+  overflow: hidden;
+  background: linear-gradient(145deg, #1a1f3a, #0d1120);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+.card-back-pattern {
+  width: 100%; height: 100%;
+  background:
+    repeating-linear-gradient(45deg,
+      rgba(147,51,234,0.15) 0px, rgba(147,51,234,0.15) 1px,
+      transparent 1px, transparent 8px),
+    repeating-linear-gradient(-45deg,
+      rgba(245,158,11,0.08) 0px, rgba(245,158,11,0.08) 1px,
+      transparent 1px, transparent 8px);
+}
+
+/* ============================================================
+   Board Divider
+   ============================================================ */
+.board-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  flex-shrink: 0;
+}
+.divider-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border-dim), transparent); }
+.divider-orb {
+  font-size: 1rem;
+  color: var(--secondary);
+  text-shadow: 0 0 10px var(--secondary-glow);
+  animation: float 3s ease-in-out infinite;
+}
+
+/* ============================================================
+   Action Bar & Waiting
+   ============================================================ */
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: rgba(8,10,22,0.95);
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.action-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  flex: 1;
+}
+.action-hint.attacking {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.end-turn-btn {
+  padding: 0.6rem 1.8rem;
+  background: linear-gradient(135deg, var(--secondary-dark), var(--secondary));
+  border: none;
+  border-radius: var(--radius-md);
+  color: #0a0510;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  box-shadow: 0 4px 16px rgba(245,158,11,0.4);
+  flex-shrink: 0;
+}
+.end-turn-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(245,158,11,0.6);
+}
+
+.waiting-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(8,10,22,0.95);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+.waiting-spinner {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border-dim);
+  border-top-color: var(--secondary);
+  border-radius: 50%;
+  animation: rotateSlow 0.9s linear infinite;
+}
+
+@media (max-width: 768px) {
+  .stats-card { width: 130px; padding: 0.6rem; }
+  .game-card  { width: 85px; height: 120px; }
+  .field-slot.empty { width: 85px; height: 120px; }
+}

@@ -1,0 +1,34 @@
+<div class="home-container animate-fade-in">
+
+  <!-- Logo -->
+  <div class="logo-container animate-slide-up">
+    <span class="logo-badge">✦ Card Battle Arena ✦</span>
+    <h1>PokéDuel</h1>
+    <p class="subtitle">The Ultimate Card Battle</p>
+  </div>
+
+  <!-- Menu -->
+  <div class="menu-glass animate-slide-up" style="animation-delay: 0.15s">
+    <button class="btn menu-btn btn-primary" routerLink="/play-pve">
+      ⚔ Play vs AI
+    </button>
+    <button class="btn menu-btn btn-secondary" routerLink="/play-pvp">
+      🌐 Play Online
+    </button>
+    <button class="btn menu-btn btn-secondary" routerLink="/deck-builder">
+      🃏 Deck Builder
+    </button>
+
+    <div class="auth-links" *ngIf="!user">
+      <a routerLink="/auth" class="auth-link">Login / Register →</a>
+    </div>
+
+    <div class="auth-links" *ngIf="user">
+      <p class="welcome-text">
+        {{ user.user_metadata ? user.user_metadata['username'] : user.email }}
+      </p>
+      <a href="javascript:void(0)" (click)="logout()" class="auth-link">Sign out</a>
+    </div>
+  </div>
+
+</div>

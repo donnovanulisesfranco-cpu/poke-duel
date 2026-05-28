@@ -1,0 +1,233 @@
+<div class="game-container animate-fade-in" *ngIf="playerState && opponentState">
+
+  <!-- ===== Game Over Overlay ===== -->
+  <div class="overlay" *ngIf="gameOver">
+    <div class="game-over-box animate-scale-in">
+      <div class="game-over-icon">{{ gameOver.winner === 'player' ? '🏆' : '💀' }}</div>
+      <h2 [class.win]="gameOver.winner === 'player'" [class.lose]="gameOver.winner !== 'player'">
+        {{ gameOver.winner === 'player' ? '¡VICTORIA!' : 'DERROTA' }}
+      </h2>
+      <p class="game-over-reason">{{ gameOver.reason }}</p>
+      <button class="btn btn-primary" routerLink="/home">Volver al Menú</button>
+    </div>
+  </div>
+
+  <!-- ===== Status Bar ===== -->
+  <div class="status-bar">
+    <div class="turn-badge" [class.active]="!isPlayerTurn">
+      <span class="turn-dot"></span> OPONENTE
+    </div>
+    <div class="phase-badge">
+      <span class="phase-icon">⚔</span> {{ currentPhase }} PHASE
+    </div>
+    <div class="turn-badge" [class.active]="isPlayerTurn">
+      <span class="turn-dot"></span> TÚ
+    </div>
+  </div>
+
+  <!-- ===== Action Message ===== -->
+  <div class="action-message" *ngIf="actionMessage">
+    <span class="action-msg-text">{{ actionMessage }}</span>
+  </div>
+
+  <!-- ===== Attacking Mode Banner ===== -->
+  <div class="attack-banner" *ngIf="attackingMode">
+    🎯 Selecciona una carta rival para atacar — o haz clic en tu carta para cancelar
+  </div>
+
+  <!-- ===== Rules Toggle ===== -->
+  <div class="rules-widget" *ngIf="showRules">
+    <button class="rules-toggle-btn" (click)="toggleRules()">
+      <span>📜 Reglas</span>
+      <span class="rules-chevron" [class.open]="rulesExpanded">▾</span>
+    </button>
+    <div class="rules-body" [class.expanded]="rulesExpanded">
+      <ul class="rules-list">
+        <li>🃏 Haz clic en una carta de tu mano para <strong>invocarla</strong> al campo.</li>
+        <li>⚔ Haz clic en una carta de tu campo para <strong>seleccionarla</strong>.</li>
+        <li>🎯 Luego haz clic en una carta rival para <strong>atacarla</strong>.</li>
+        <li>💥 Si el campo rival está vacío, haz clic en el panel rival para <strong>atacar directo</strong>.</li>
+        <li>💚 Las cartas Water tienen poder de <strong>curación</strong>.</li>
+        <li>🏆 Reduce los LP del rival a 0 para <strong>ganar</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== Main Board ===== -->
+  <div class="board-layout">
+
+    <!-- === OPONENTE === -->
+    <div class="player-zone opponent-zone">
+
+      <!-- Stats Panel -->
+      <div class="stats-card opponent-stats"
+           (click)="attackDirectly()"
+           [class.direct-target]="attackingMode && opponentState.field.length === 0">
+        <div class="stats-avatar">🤖</div>
+        <div class="stats-body">
+          <div class="stats-name">Oponente</div>
+          <div class="lp-bar-wrap">
+            <div class="lp-bar" [style.width.%]="(opponentState.hp / 4000) * 100"
+                 [class.danger]="opponentState.hp < 1000"
+                 [class.critical]="opponentState.hp < 500"></div>
+            <span class="lp-text">{{ opponentState.hp }} LP</span>
+          </div>
+          <div class="stats-detail">🃏 {{ opponentState.deck.length }} &nbsp;|&nbsp; 🪦 {{ opponentState.graveyard.length }}</div>
+        </div>
+        <div class="direct-attack-hint" *ngIf="attackingMode && opponentState.field.length === 0">
+          ¡CLIC PARA ATACAR!
+        </div>
+      </div>
+
+      <!-- Board Zones -->
+      <div class="board-zones">
+        <!-- Opponent hand (face down) -->
+        <div class="hand-zone">
+          <div class="card-back" *ngFor="let c of opponentState.hand">
+            <div class="card-back-pattern"></div>
+          </div>
+        </div>
+
+        <!-- Opponent field -->
+        <div class="field-zone">
+          <div class="field-slot"
+               *ngFor="let c of opponentState.field; let i = index"
+               (click)="attackOpponentCard(i)"
+               [class.targetable]="attackingMode"
+               [class.attack-target]="attackingMode">
+            <div class="game-card opponent-card">
+              <div class="card-image-wrap">
+                <img [src]="c.image" [alt]="c.name" class="card-art">
+                <div class="card-target-overlay" *ngIf="attackingMode">
+                  <span class="target-x">⚔</span>
+                </div>
+              </div>
+              <div class="card-footer">
+                <span class="card-name-tag">{{ c.name }}</span>
+                <div class="card-stats-row">
+                  <span class="atk-val">⚔{{ c.attack }}</span>
+                  <span class="def-val">🛡{{ c.defense }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Empty opponent slots -->
+          <div class="field-slot empty" *ngFor="let x of getEmptySlots(opponentState.field.length)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- === Divider === -->
+    <div class="board-divider">
+      <div class="divider-line"></div>
+      <div class="divider-orb">⚡</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- === JUGADOR === -->
+    <div class="player-zone">
+
+      <!-- Board Zones -->
+      <div class="board-zones">
+        <!-- Player field -->
+        <div class="field-zone">
+          <div class="field-slot"
+               *ngFor="let c of playerState.field; let i = index"
+               (click)="selectFieldCard(i)"
+               [class.selected]="selectedZone === 'field' && selectedCardIndex === i"
+               [class.attack-ready]="selectedZone === 'field' && selectedCardIndex === i">
+            <div class="game-card player-card" [class.selected-card]="selectedZone === 'field' && selectedCardIndex === i">
+              <div class="card-image-wrap">
+                <img [src]="c.image" [alt]="c.name" class="card-art">
+                <div class="special-badge" *ngIf="c.specialPower">
+                  <span *ngIf="c.specialPower === 'heal'">💚</span>
+                  <span *ngIf="c.specialPower === 'burn'">🔥</span>
+                  <span *ngIf="c.specialPower === 'draw'">🃏</span>
+                </div>
+                <div class="selected-glow" *ngIf="selectedZone === 'field' && selectedCardIndex === i">
+                  <span>⚔ SELECCIONADO</span>
+                </div>
+              </div>
+              <div class="card-footer">
+                <span class="card-name-tag">{{ c.name }}</span>
+                <div class="card-stats-row">
+                  <span class="atk-val">⚔{{ c.attack }}</span>
+                  <span class="def-val">🛡{{ c.defense }}</span>
+                </div>
+              </div>
+            </div>
+            <!-- Heal button if selected and has heal power -->
+            <button class="heal-btn"
+                    *ngIf="selectedZone === 'field' && selectedCardIndex === i && c.specialPower === 'heal'"
+                    (click)="useHealPower(); $event.stopPropagation()">
+              💚 Curar
+            </button>
+          </div>
+          <!-- Empty player slots -->
+          <div class="field-slot empty" *ngFor="let x of getEmptySlots(playerState.field.length)"></div>
+        </div>
+
+        <!-- Player hand -->
+        <div class="hand-zone">
+          <div class="hand-card"
+               *ngFor="let c of playerState.hand; let i = index"
+               (click)="selectHandCard(i)"
+               [title]="c.name + ' — ATK: ' + c.attack + ' / DEF: ' + c.defense">
+            <div class="game-card hand-game-card">
+              <div class="card-image-wrap">
+                <img [src]="c.image" [alt]="c.name" class="card-art">
+                <div class="special-badge" *ngIf="c.specialPower">
+                  <span *ngIf="c.specialPower === 'heal'">💚</span>
+                  <span *ngIf="c.specialPower === 'burn'">🔥</span>
+                  <span *ngIf="c.specialPower === 'draw'">🃏</span>
+                </div>
+              </div>
+              <div class="card-footer">
+                <span class="card-name-tag">{{ c.name }}</span>
+                <div class="card-stats-row">
+                  <span class="atk-val">⚔{{ c.attack }}</span>
+                  <span class="def-val">🛡{{ c.defense }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Panel -->
+      <div class="stats-card player-stats">
+        <div class="stats-avatar player-avatar">{{ username.charAt(0).toUpperCase() }}</div>
+        <div class="stats-body">
+          <div class="stats-name">{{ username }}</div>
+          <div class="lp-bar-wrap">
+            <div class="lp-bar player-bar" [style.width.%]="(playerState.hp / 4000) * 100"
+                 [class.danger]="playerState.hp < 1000"
+                 [class.critical]="playerState.hp < 500"></div>
+            <span class="lp-text">{{ playerState.hp }} LP</span>
+          </div>
+          <div class="stats-detail">🃏 {{ playerState.deck.length }} &nbsp;|&nbsp; 🪦 {{ playerState.graveyard.length }}</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== Bottom Action Bar ===== -->
+  <div class="action-bar" *ngIf="isPlayerTurn && currentPhase === 'MAIN'">
+    <div class="action-hint" *ngIf="!attackingMode && !selectedCardIndex">
+      Selecciona una carta de tu mano para invocar, o una del campo para atacar
+    </div>
+    <div class="action-hint attacking" *ngIf="attackingMode">
+      🎯 Ahora haz clic en una carta rival para atacar
+    </div>
+    <button class="end-turn-btn" (click)="endTurn()">
+      Fin del Turno ▶
+    </button>
+  </div>
+
+  <div class="waiting-bar" *ngIf="!isPlayerTurn">
+    <div class="waiting-spinner"></div>
+    <span>Turno del Oponente…</span>
+  </div>
+
+</div>
